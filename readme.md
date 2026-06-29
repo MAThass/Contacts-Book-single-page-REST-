@@ -89,3 +89,14 @@ the root component, MainLayout and NavMenu in the Layout folder, and pages in th
   * Registers `CookieAuthenticationStateProvider` as both `AuthenticationStateProvider`
     (for Blazor internals) and as a concrete type (for direct injection in Login and MainLayout)
 
+
+## Deployment
+
+'git clone https://github.com/MAThass/net_pc_interview.git'
+'cd net_pc_interview'
+'docker compose up --build'
+
+
+
+
+
