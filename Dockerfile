@@ -18,6 +18,6 @@ EXPOSE 8888
 
 COPY --from=build /app/publish .
 
-RUN mkdir -p /app/data
+RUN mkdir -p /app/data && chown -R app:app /app/data
 
 ENTRYPOINT ["dotnet", "net_pc_interview_backend.dll"]
