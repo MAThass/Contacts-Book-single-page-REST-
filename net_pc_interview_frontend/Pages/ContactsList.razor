@@ -1,0 +1,443 @@
+@* Page displaying all contacts with add, edit and delete functionality *@
+@* Add/Edit/Delete buttons are visible only for authenticated users *@
+@page "/ContactsList"
+@using System.Text.Json
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<div class="col-md-7 d-flex justify-content-between align-items-center">
+    <h3>ContactsList</h3>
+    
+    <AuthorizeView>
+        <Authorized>
+            <button class="btn btn-primary btn-sm" @onclick="PrepareCreateNewContact">
+                <i class="fas fa-plus"></i> Add New Contact
+            </button>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        @if (contacts == null)
+        {
+            <div class="text-center my-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Loading contacts from the database</p>
+            </div>
+        }
+        else if (!contacts.Any())
+        {
+            <div class="alert alert-info">Data base is empty</div>
+        }
+        else
+        {
+            <table class="table">
+                <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">First</th>
+                    <th scope="col">Last</th>
+                    <th scope="col">e-mail</th>
+                    <th scope="col">phone number</th>
+                    <th scope="col">button</th> </tr>
+                </thead>
+                <tbody>
+                @foreach (var contact in contacts)
+                {
+                    <tr>
+                        <th scope="row">@contact.Id</th>
+                        <td>@contact.FirstName</td>
+                        <td>@contact.LastName</td>
+                        <td>@contact.Email</td>
+                        <td>@contact.Phone</td>
+                        <td>
+                            <button class="btn btn-info" @onclick="() => SelectContact(contact)">
+                                Details
+                            </button>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+    
+    <div class="col-md-5">
+        @if (isAdding)
+        {
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center bg-primary text-white">
+                    <h5 class="mb-0">Add New Contact</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CloseAddForm"></button>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2"><label>First Name:</label> <input class="form-control" @bind="newContact!.FirstName" /></div>
+                    <div class="mb-2"><label>Last Name:</label> <input class="form-control" @bind="newContact!.LastName" /></div>
+                    <div class="mb-2"><label>Email:</label> <input type="email" class="form-control" @bind="newContact!.Email" /></div>
+                    <div class="mb-2"><label>Phone number:</label> <input class="form-control" @bind="newContact!.Phone" /></div>
+                    <div class="mb-2"><label>Date of birth:</label> <input type="date" class="form-control" @bind="newContact!.BirthDate" /></div>
+                    
+                    <div class="mb-2">
+                        <label>Category:</label>
+                        <select class="form-control" @bind="newContact!.Category">
+                            <option value="Private">Private</option>
+                            <option value="Professional">Professional</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    @if (newContact!.Category == "Professional")
+                    {
+                        <div class="mb-2">
+                            <label>Subcategory:</label>
+                            <select class="form-control" @bind="newContact!.Subcategory">
+                                <option value="Boss">Boss</option>
+                                <option value="Client">Client</option>
+                                <option value="Colleague">Colleague</option>
+                            </select>
+                        </div>
+                    }
+                    else if (newContact!.Category == "Other")
+                    {
+                        <div class="mb-2">
+                            <label>Subcategory:</label>
+                            <input class="form-control" @bind="newContact!.Subcategory" />
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger p-2 small mt-2">@errorMessage</div>
+                    }
+
+                    <div class="mt-3">
+                        <button class="btn btn-success btn-sm" @onclick="SaveNewContact">Save</button>
+                        <button class="btn btn-secondary btn-sm" @onclick="CloseAddForm">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (selectedContact != null)
+        {
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Details</h5>
+                    <button type="button" class="btn-close" @onclick="CloseDetails"></button>
+                </div>
+                <div class="card-body">
+                    @if (!isEditing)
+                    {
+                        <p><strong>First Name:</strong> @selectedContact.FirstName</p>
+                        <p><strong>Last Name:</strong> @selectedContact.LastName</p>
+                        <p><strong>Email:</strong> @selectedContact.Email</p>
+                        <p><strong>Phone number:</strong> @selectedContact.Phone</p>
+                        <p><strong>Date of birth:</strong> @selectedContact.BirthDate.ToShortDateString()</p>
+                        <p><strong>Category:</strong> @selectedContact.Category</p>
+                        
+                        @if (!string.IsNullOrEmpty(selectedContact.Subcategory))
+                        {
+                            <p><strong>Subcategory:</strong> @selectedContact.Subcategory</p>
+                        }
+
+                        <AuthorizeView>
+                            <Authorized>
+                                <button class="btn btn-warning btn-sm" @onclick="() => EditContact(selectedContact)">Edit</button>
+                                <button class="btn btn-danger btn-sm" @onclick="() => DeleteContact(selectedContact.Id)">Delete</button>
+                            </Authorized>
+                        </AuthorizeView>
+                    }
+                    else
+                    {
+                        <div class="mb-2"><label>First Name:</label> <input class="form-control" @bind="editModel!.FirstName"/></div>
+                        <div class="mb-2"><label>Last Name:</label> <input class="form-control" @bind="editModel!.LastName"/></div>
+                        <div class="mb-2"><label>Email:</label> <input class="form-control" @bind="editModel!.Email"/></div>
+                        <div class="mb-2"><label>Phone number:</label> <input class="form-control" @bind="editModel!.Phone"/></div>
+                        <div class="mb-2"><label>Date of birth:</label> <input type="date" class="form-control" @bind="editModel!.BirthDate"/></div>
+
+                        <div class="mb-2">
+                            <label>Category:</label>
+                            <select class="form-control" @bind="editModel!.Category">
+                                <option value="Professional">Professional</option>
+                                <option value="Private">Private</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        @if (editModel!.Category == "Professional")
+                        {
+                            <div class="mb-2">
+                                <label>Subcategory:</label>
+                                <select class="form-control" @bind="editModel!.Subcategory">
+                                    <option value="Boss">Boss</option>
+                                    <option value="Client">Client</option>
+                                    <option value="Colleague">Colleague</option>
+                                </select>
+                            </div>
+                        }
+                        else if (editModel!.Category == "Other")
+                        {
+                            <div class="mb-2">
+                                <label>Subcategory:</label>
+                                <input class="form-control" @bind="editModel!.Subcategory"/>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(errorMessage))
+                        {
+                            <div class="alert alert-danger p-2 small mt-2">@errorMessage</div>
+                        }
+
+                        <button class="btn btn-success btn-sm" @onclick="SaveChanges">Save</button>
+                        <button class="btn btn-secondary btn-sm" @onclick="() => { isEditing = false; errorMessage = string.Empty; }">Cancel</button>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-secondary text-center">
+                Select a contact from the list to view their details.
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    // Currently selected contact shown in the details panel
+    private ContactItem? selectedContact;
+    // Full list of contacts loaded from the API
+    private List<ContactItem> contacts = new();
+    private bool isEditing = false;
+    // Working copy of the contact being edited
+    private ContactItem? editModel;
+    private bool isAdding = false;
+    // Model bound to the add new contact form
+    private ContactItem? newContact;
+    private string errorMessage = string.Empty;
+    
+    // Fetch all contacts from the API on page load
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            contacts = await Http.GetFromJsonAsync<List<ContactItem>>("api/contacts") ?? new List<ContactItem>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Błąd pobierania danych: {ex.Message}");
+            contacts = new List<ContactItem>();
+        }
+    }
+    
+    // Select a contact to show in the details panel, close any open forms
+    private void SelectContact(ContactItem contact)
+    {
+        isAdding = false;
+        isEditing = false;
+        errorMessage = string.Empty;
+        selectedContact = contact;
+    }
+
+    // Close the details panel
+    private void CloseDetails()
+    {
+        selectedContact = null;
+        errorMessage = string.Empty;
+    }
+    
+    // Ask for confirmation, then send DELETE request to the API
+    private async Task DeleteContact(int id)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>("confirm", "Czy na pewno chcesz usunąć ten kontakt?");
+        if (!confirmed) return;
+
+        var response = await Http.DeleteAsync($"api/contacts/{id}");
+        
+        if (response.IsSuccessStatusCode)
+        {
+            contacts.RemoveAll(c => c.Id == id);
+            selectedContact = null;
+        }
+        else
+        {
+            errorMessage = await HandleApiError(response);
+        }
+    }
+    
+    // Open the edit form pre-filled with the selected contact's data
+    private void EditContact(ContactItem contact)
+    {
+        isEditing = true;
+        errorMessage = string.Empty;
+        // Create a copy so changes don't affect the list until saved
+        editModel = new ContactItem { 
+            Id = contact.Id, 
+            FirstName = contact.FirstName, 
+            LastName = contact.LastName, 
+            Email = contact.Email,
+            Phone = contact.Phone,
+            BirthDate = contact.BirthDate,
+            Category = contact.Category,
+            Subcategory = contact.Subcategory
+        };
+    }// Validate and send PUT request to update the contact
+    // Validates: first/last name required, valid email format, valid phone format
+    private async Task SaveChanges()
+    {
+        errorMessage = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(editModel!.FirstName) || 
+            string.IsNullOrWhiteSpace(editModel.LastName))
+        {
+            errorMessage = "First name and last name are required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(editModel.Email) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(
+                editModel.Email, 
+                @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+        {
+            errorMessage = "Please enter a valid email address (e.g. name@example.com).";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(editModel.Phone) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(
+                editModel.Phone, 
+                @"^\+?[\d\s\-]{9,15}$"))
+        {
+            errorMessage = "Please enter a valid phone number (9-15 digits, e.g. 123456789 or +48 123 456 789).";
+            return;
+        }
+
+        var response = await Http.PutAsJsonAsync($"api/contacts/{editModel!.Id}", editModel);
+    
+        if (response.IsSuccessStatusCode)
+        {
+            var index = contacts!.FindIndex(c => c.Id == editModel.Id);
+            contacts[index] = editModel;
+            selectedContact = editModel;
+            isEditing = false;
+        }
+        else
+        {
+            errorMessage = await HandleApiError(response);
+        }
+    }
+    
+    // Reset state and open a blank add contact form
+    private void PrepareCreateNewContact()
+    {
+        selectedContact = null;
+        isEditing = false;
+        errorMessage = string.Empty;
+        
+        newContact = new ContactItem 
+        { 
+            BirthDate = DateTime.Today.AddYears(-20),
+            Category = "Private"
+        };
+        isAdding = true;
+    }
+    
+    // Close the add form and discard unsaved data
+    private void CloseAddForm()
+    {
+        isAdding = false;
+        newContact = null;
+        errorMessage = string.Empty;
+    }
+    // Validate and send POST request to create a new contact
+    // Validates: first/last name required, valid email format, valid phone format (9-15 digits)
+    private async Task SaveNewContact()
+    {
+        errorMessage = string.Empty;
+
+        // Walidacja imienia i nazwiska
+        if (string.IsNullOrWhiteSpace(newContact!.FirstName) || 
+            string.IsNullOrWhiteSpace(newContact.LastName))
+        {
+            errorMessage = "First name and last name are required.";
+            return;
+        }
+        
+        if (string.IsNullOrWhiteSpace(newContact.Email) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(
+                newContact.Email, 
+                @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+        {
+            errorMessage = "Please enter a valid email address (e.g. name@example.com).";
+            return;
+        }
+        
+        if (string.IsNullOrWhiteSpace(newContact.Phone) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(
+                newContact.Phone, 
+                @"^\+?[\d\s\-]{9,15}$"))
+        {
+            errorMessage = "Please enter a valid phone number (9-15 digits, e.g. 123456789 or +48 123 456 789).";
+            return;
+        }
+
+        var response = await Http.PostAsJsonAsync("api/contacts", newContact);
+    
+        if (response.IsSuccessStatusCode)
+        {
+            var created = await response.Content.ReadFromJsonAsync<ContactItem>();
+            if (created != null)
+            {
+                contacts.Add(created);
+            }
+            isAdding = false;
+            newContact = null;
+        }
+        else
+        {
+            errorMessage = await HandleApiError(response);
+        }
+    }
+
+    // Parse error response from the API and return a user-friendly message
+    // Handles 401 Unauthorized separately
+    private async Task<string> HandleApiError(HttpResponseMessage response)
+    {
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            return "Brak autoryzacji (401). Prawdopodobnie nie jesteś zalogowany lub Twój token wygasł.";
+        }
+
+        try 
+        {
+            var rawText = await response.Content.ReadAsStringAsync();
+            using var jsonDoc = JsonDocument.Parse(rawText);
+            
+            // Sprawdzamy czy serwer zwrócił obiekt z właściwością "message" lub "Message"
+            if (jsonDoc.RootElement.TryGetProperty("message", out var msg) || 
+                jsonDoc.RootElement.TryGetProperty("Message", out msg))
+            {
+                return msg.GetString() ?? "Wystąpił błąd walidacji.";
+            }
+            
+            return $"Serwer zwrócił błąd: {response.StatusCode}";
+        }
+        catch
+        {
+            return $"Błąd komunikacji z serwerem (Status: {response.StatusCode}).";
+        }
+    }
+    
+    // Local DTO matching the Contact entity returned by the API
+    public class ContactItem
+    {
+        public int Id { get; set; }
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public DateTime BirthDate { get; set; }
+        public string Category { get; set; } = string.Empty;
+        public string Subcategory { get; set; } = string.Empty;
+    }
+}

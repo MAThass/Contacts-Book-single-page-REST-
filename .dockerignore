@@ -1,0 +1,28 @@
+# Build output
+**/bin/
+**/obj/
+
+# Development environment
+**/.vs/
+**/.idea/
+**/*.user
+
+# Git
+.git/
+.gitignore
+
+# Docker
+.dockerignore
+docker-compose.yml
+
+# Logs
+**/*.log
+
+# Local database (use volume instead)
+**/*.db
+**/*.db-shm
+**/*.db-wal
+contacts-database/
+
+# README
+README.md

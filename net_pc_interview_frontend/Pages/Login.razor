@@ -1,0 +1,154 @@
+@* Login and registration page - both handled by a single form *@
+@page "/Login"
+@using System.Net
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject CookieAuthenticationStateProvider AuthProvider
+@inject NavigationManager Nav      
+
+<div class="mt-5" style="max-width: 400px; margin: 0 auto;">
+    <div class="card p-4">
+        <h3 class="mb-3 text-center">Log in</h3>
+        
+        <form @onsubmit:preventDefault @onsubmit="() => HandleAuth(isRegister: false)">
+            <div class="mb-3">
+                <label class="form-label">e-mail:</label>
+                <input type="email" class="form-control" @bind="userEmail" placeholder="name@example.com" disabled="@isProcessing">
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Password:</label>
+                <input type="password" class="form-control" @bind="userPassword" disabled="@isProcessing">
+            </div>
+            @if (!showRegisterButton)
+            {
+                <button type="submit" class="btn btn-primary w-100" disabled="@isProcessing">
+                    @(isProcessing ? "Connecting..." : "Log in")
+                </button>
+            }
+            else
+            {
+                <div class="alert alert-warning text-center small p-2 mb-2">
+                    Click below to create account with this password.
+                </div>
+                <button type="button" class="btn btn-success w-100 mb-2" @onclick="() => HandleAuth(isRegister: true)" disabled="@isProcessing">
+                    Create new account
+                </button>
+                <button type="button" class="btn btn-link btn-sm w-100 text-secondary" @onclick="CancelRegistration">
+                    Cancel
+                </button>
+            }
+        </form>
+
+        @if (!string.IsNullOrEmpty(statusMessage))
+        {
+            <div class="alert @(isSuccess ? "alert-success" : "alert-danger") mt-3 text-center small mb-0">
+                @statusMessage
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private string userEmail = "";
+    private string userPassword = "";
+    private string statusMessage = "";
+    
+    private bool isProcessing = false;
+    // disables inputs and buttons during API call
+    private bool isSuccess = false;
+    // controls alert color (green/red)
+    private bool showRegisterButton = false;
+
+    // shown when email is not found (404)
+
+    // Handles both login and register depending on the isRegister flag
+    // Validates email format and password strength before sending the request
+    // On login success: notifies AuthProvider and redirects to ContactsList
+    // On 404 (email not found): shows the register button instead of an error
+    private async Task HandleAuth(bool isRegister)
+    {
+        // Basic presence check
+        if (string.IsNullOrEmpty(userEmail) || string.IsNullOrEmpty(userPassword))
+        {
+            isSuccess = false;
+            statusMessage = "fill both fields";
+            return;
+        }
+        
+        // Email format validation
+        if (!System.Text.RegularExpressions.Regex.IsMatch(userEmail, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+        {
+            isSuccess = false;
+            statusMessage = "Please enter a valid email address.";
+            return;
+        }
+        
+        // Password strength validation - only enforced during registration
+        // Requires: min 8 chars, uppercase, lowercase, digit
+        if (isRegister && (userPassword.Length < 8 || !userPassword.Any(char.IsUpper)  || !userPassword.Any(char.IsLower) || !userPassword.Any(char.IsDigit)))
+        {
+            isSuccess = false;
+            statusMessage = "The password must be at least 8 characters long, contain uppercase and lowercase letters and numbers.";
+            return;
+        }
+        
+        isProcessing = true;
+        statusMessage = isRegister ? "Creating an account..." : "Login...";
+        showRegisterButton = false;
+
+        try
+        {
+            // Route to register or login endpoint based on the flag
+            var endpoint = isRegister ? "api/auth/register" : "api/auth/login";
+            var response = await Http.PostAsJsonAsync(endpoint, new { Email = userEmail, Password = userPassword });
+            
+            var result = await response.Content.ReadFromJsonAsync<AuthResult>();
+            isSuccess = response.IsSuccessStatusCode;
+            statusMessage = result?.Message ?? (isSuccess ? "Success" : "An error occurred");
+            
+            if (isSuccess)
+            {
+                // Notify Blazor auth system so AuthorizeView components update immediately
+                AuthProvider.NotifyUserLogin(userEmail);
+    
+                // Force full reload to clear any stale HttpClient state
+                Nav.NavigateTo("/ContactsList", forceLoad: true);
+            }
+            
+            // Email not found during login - offer registration with the same credentials
+            if (!isSuccess && response.StatusCode == HttpStatusCode.NotFound && !isRegister)
+            {
+                statusMessage = "this email does not exist in the system";
+                showRegisterButton = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Network or deserialization error
+            isSuccess = false;
+            statusMessage = $"Connection error: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    // Hide the register button and clear the status message
+    private void CancelRegistration()
+    {
+        showRegisterButton = false;
+        statusMessage = string.Empty;
+    }
+
+    // DTO matching the response body returned by AuthController
+    public class AuthResult
+    {
+        public string Message { get; set; } = string.Empty;
+        public bool IsSuccess { get; set; }
+    }
+
+   
+
+}

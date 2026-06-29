@@ -1,0 +1,6 @@
+@net_pc_interview_backend_HostAddress = http://localhost:5189
+
+GET {{net_pc_interview_backend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

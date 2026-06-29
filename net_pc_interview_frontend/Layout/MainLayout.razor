@@ -1,0 +1,48 @@
+﻿@* Main layout component - wraps all pages with sidebar and top navigation bar *@
+@using System.Net
+@inherits LayoutComponentBase
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject HttpClient Http
+@inject CookieAuthenticationStateProvider AuthProvider
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu/>
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            @* Logout button visible only when user is authenticated *@
+            <AuthorizeView>
+                <Authorized>
+                    <button class="btn btn-outline-danger btn-sm me-3" @onclick="Logout">Log out</button>
+                </Authorized>
+            </AuthorizeView>
+            
+            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code {
+    private async Task Logout()
+    {
+        try
+        {
+            // 1. Ask backend to remove the session cookie
+            await Http.PostAsync("api/auth/logout", null);
+        }
+        catch { }
+
+        // 2. Notify Blazor auth system that the user is now logged out
+        AuthProvider.NotifyUserLogout();
+    
+        // 3. Force full page reload to clear any cached state in HttpClient
+        Nav.NavigateTo("/Login", forceLoad: true); 
+    }
+}

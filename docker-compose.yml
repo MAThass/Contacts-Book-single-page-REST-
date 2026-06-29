@@ -1,0 +1,10 @@
+services:
+  contactsapp:
+    build: .
+    ports:
+      - "8888:8080"
+    volumes:
+      - ./contacts-database:/app/data
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    restart: always

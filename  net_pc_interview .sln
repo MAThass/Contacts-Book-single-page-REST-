@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "net_pc_interview_backend", "net_pc_interview_backend\net_pc_interview_backend.csproj", "{930E42F0-07B9-4855-A39A-94122B5ABFFB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "net_pc_interview_frontend", "net_pc_interview_frontend\net_pc_interview_frontend.csproj", "{24F67D24-2781-4599-A8A4-79B8BDFF7A12}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{930E42F0-07B9-4855-A39A-94122B5ABFFB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{930E42F0-07B9-4855-A39A-94122B5ABFFB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{930E42F0-07B9-4855-A39A-94122B5ABFFB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{930E42F0-07B9-4855-A39A-94122B5ABFFB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{24F67D24-2781-4599-A8A4-79B8BDFF7A12}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{24F67D24-2781-4599-A8A4-79B8BDFF7A12}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{24F67D24-2781-4599-A8A4-79B8BDFF7A12}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{24F67D24-2781-4599-A8A4-79B8BDFF7A12}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
