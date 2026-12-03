@@ -13,11 +13,13 @@ namespace net_pc_interview_backend.Controllers
     public class ContactsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly ILogger<ContactsController> _logger;
 
-        // Injects the database context via dependency injection.
-        public ContactsController(AppDbContext context)
+        // Injects the database context and logger via dependency injection.
+        public ContactsController(AppDbContext context, ILogger<ContactsController> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         // GET /api/contacts
@@ -33,7 +35,8 @@ namespace net_pc_interview_backend.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Read error: {ex.Message}" });
+                _logger.LogError(ex, "Failed to read contacts");
+                return StatusCode(500, new { Message = "Could not load contacts." });
             }
         }
         
@@ -63,8 +66,8 @@ namespace net_pc_interview_backend.Controllers
             }
             catch (Exception ex)
             {
-                var innerMsg = ex.InnerException != null ? $" -> {ex.InnerException.Message}" : "";
-                return StatusCode(500, new { Message = $"Save error(adding): {ex.Message}{innerMsg}" });
+                _logger.LogError(ex, "Failed to create contact");
+                return StatusCode(500, new { Message = "Could not save the contact." });
             }
         }
 
@@ -112,12 +115,12 @@ namespace net_pc_interview_backend.Controllers
             }
             catch (Exception ex)
             {
-                var innerMsg = ex.InnerException != null ? $" -> {ex.InnerException.Message}" : "";
-                return StatusCode(500, new { Message = $"Błąd zapisu (Edycja): {ex.Message}{innerMsg}" });
+                _logger.LogError(ex, "Failed to update contact {ContactId}", id);
+                return StatusCode(500, new { Message = "Could not update the contact." });
             }
         }
 
-         // DELETE /api/contacts/{id}
+        // DELETE /api/contacts/{id}
         // Deletes a contact by ID. Requires authentication.
         // Contact ID from the URL.
         // 204 No Content on success, 404 if not found, 500 on server error.
@@ -140,8 +143,8 @@ namespace net_pc_interview_backend.Controllers
             }
             catch (Exception ex)
             {
-                var innerMsg = ex.InnerException != null ? $" -> {ex.InnerException.Message}" : "";
-                return StatusCode(500, new { Message = $"Save error(delateing): {ex.Message}{innerMsg}" });
+                _logger.LogError(ex, "Failed to delete contact {ContactId}", id);
+                return StatusCode(500, new { Message = "Could not delete the contact." });
             }
         }
     }

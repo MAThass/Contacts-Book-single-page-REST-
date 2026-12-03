@@ -225,7 +225,7 @@
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Błąd pobierania danych: {ex.Message}");
+            Console.WriteLine($"Failed to load contacts: {ex.Message}");
             contacts = new List<ContactItem>();
         }
     }
@@ -424,7 +424,7 @@
         }
         catch
         {
-            return $"Błąd komunikacji z serwerem (Status: {response.StatusCode}).";
+            return $"Server communication error (status: {response.StatusCode}).";
         }
     }
     

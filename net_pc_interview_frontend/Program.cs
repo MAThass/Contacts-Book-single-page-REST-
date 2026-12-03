@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using Microsoft.AspNetCore.Components.Authorization; // POTRZEBNE
+using Microsoft.AspNetCore.Components.Authorization;
 using net_pc_interview_frontend;
 
 // Entry point of the Blazor WebAssembly frontend

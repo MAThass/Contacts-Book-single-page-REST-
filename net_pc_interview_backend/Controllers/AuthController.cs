@@ -50,7 +50,7 @@ public class AuthController : ControllerBase
         
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
         
-        return Ok(new LoginResponse("Zalogowano pomyślnie", true, string.Empty));
+        return Ok(new LoginResponse("Logged in successfully", true, string.Empty));
     }
     
     // POST /api/auth/register
@@ -77,7 +77,7 @@ public class AuthController : ControllerBase
         {
             Email = request.Email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
-            Created = DateTime.Now
+            Created = DateTime.UtcNow
         };
 
         _context.Users.Add(newUser);

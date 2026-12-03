@@ -15,7 +15,7 @@ public class CookieAuthenticationStateProvider : AuthenticationStateProvider
     public CookieAuthenticationStateProvider(HttpClient httpClient)
     {
         _httpClient = httpClient;
-        // Definiujemy tożsamość anonimową (niezalogowany użytkownik)
+        // Anonymous identity (user not logged in)
         _anonymous = new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
     }
     
@@ -44,7 +44,7 @@ public class CookieAuthenticationStateProvider : AuthenticationStateProvider
             var user = new ClaimsPrincipal(identity);
             return new AuthenticationState(user);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             // Any error (401, network failure) means we treat the user as anonymous
             return _anonymous;

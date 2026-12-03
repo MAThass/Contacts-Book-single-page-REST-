@@ -5,7 +5,14 @@ services:
     ports:
       - "8888:8080"
     volumes:
-      - ./contacts-database:/app/data
+      # Named volume: works with SELinux (Fedora/RHEL) and keeps the
+      # ownership of /app/data from the image, so the non-root user can write.
+      - contacts-data:/app/data
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-    restart: always
+      - ASPNETCORE_ENVIRONMENT=Production
+    restart: unless-stopped
+
+volumes:
+  contacts-data:
+  
+

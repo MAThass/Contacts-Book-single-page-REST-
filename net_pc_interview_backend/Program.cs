@@ -12,7 +12,8 @@ builder.Services.AddSwaggerGen();
 
 // Configure cookie-based authentication
 // HttpOnly prevents JS access, SameSite=Strict blocks cross-site requests
-// SecurePolicy=Always enforces HTTPS only
+// SecurePolicy=SameAsRequest marks the cookie Secure on HTTPS, while still
+// allowing plain HTTP (the Docker container serves HTTP only)
 // OnRedirectToLogin replaced with 401 response - required for Blazor WASM (no MVC login page)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -20,7 +21,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "AuthCookie";
         options.Cookie.HttpOnly = true; 
         options.Cookie.SameSite = SameSiteMode.Strict;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.Always; 
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; 
         
         options.Events.OnRedirectToLogin = context =>
         {
@@ -50,9 +51,8 @@ using (var scope = app.Services.CreateScope())
             new Contact { FirstName = "Jacob", LastName = "Thornton", Email = "jath@example.com", Phone = "098765432", BirthDate = new DateTime(1992, 7, 24), Category = "Służbowy", Subcategory = "Klient" },
             new Contact { FirstName = "Larry", LastName = "the Bird", Email = "bird@example.com", Phone = "123456789", BirthDate = new DateTime(1985, 11, 2), Category = "Inny", Subcategory = "Znajomy ze szkoły" }
         );
+        dbContext.SaveChanges();
     }
-    
-    dbContext.SaveChanges();
 }
 
 // Swagger available only in Development environment

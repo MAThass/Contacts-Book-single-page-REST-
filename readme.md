@@ -13,18 +13,20 @@
 The application is containerized using Docker with a two-stage Dockerfile. The first stage
 uses the full .NET 8 SDK image to restore dependencies and publish the application in Release
 mode. The second stage uses the lightweight ASP.NET 8 runtime image to keep the final image
-size minimal. Docker Compose is used to run the container with a single command. The SQLite
-database file is stored in a mounted volume (`./contacts-database`) so data persists between
-container restarts. The application is exposed on port 8888.
+size minimal. Docker Compose is used to run the container with a single command. The container runs as the
+non-root `app` user. The SQLite database file is stored in the named Docker volume
+`contacts-data` (mounted at `/app/data`), so data persists between container restarts.
+A named volume is used instead of a bind mount because it works on hosts with SELinux
+(e.g. Fedora/RHEL) and keeps the correct file ownership. The application is exposed on port 8888.
 
 # Classes/Components Backend
 The backend is an ASP.NET Core Web API application. It follows a layered structure:
 entities define the data model, AppDbContext exposes them to the database via Entity
 Framework Core, and controllers handle incoming HTTP requests. Authentication is
 cookie-based — no JWT tokens are used. The database engine is SQLite.
-## Entiities
-* **Contact:** Contains data for contact with geters and seters
-* **User:** Contains data for User, required to log in, with geters and seters
+## Entities
+* **Contact:** Contains data for contact with getters and setters
+* **User:** Contains data for User, required to log in, with getters and setters
 ## Data
 * **AppDbContext:** Inherits from `DbContext` (Entity Framework Core). Exposes two tables: `Users` and `Contacts`. Receives configuration (connection string) via `DbContextOptions` injected through the constructor.
 ## Controllers
@@ -92,11 +94,19 @@ the root component, MainLayout and NavMenu in the Layout folder, and pages in th
 
 ## Deployment
 
-'git clone https://github.com/MAThass/net_pc_interview.git'
-'cd net_pc_interview'
-'docker compose up --build'
+```bash
+git clone https://github.com/MAThass/Contacts-Book-single-page-REST-.git
+cd Contacts-Book-single-page-REST-
+docker compose up --build
+```
 
+The application is then available at http://localhost:8888.
 
+The container runs with `ASPNETCORE_ENVIRONMENT=Production`, so Swagger is disabled.
+To enable Swagger (http://localhost:8888/swagger), change it to `Development` in `docker-compose.yml`.
 
+To remove the container together with the database volume:
 
-
+```bash
+docker compose down -v
+```
